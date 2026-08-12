@@ -1101,10 +1101,14 @@ const confirmClearArchive = () => {
 const sortAllColumnsByDueDate = () => {
   sortByDueDateModalVisible.value = false;
 
-  board.value.columns = board.value.columns.map((column: Column) => ({
-    ...column,
-    cards: sortCardsByDueDate(column.cards),
-  }));
+  // Must mutate each cards array in place. KanbanColumn does
+  // `const cards = ref(props.cardsList)` with no watcher, so its local ref
+  // holds the original array object -- assigning a new array to
+  // board.columns[n].cards would only show up after a page reload.
+  board.value.columns.forEach((column: Column) => {
+    const sorted = sortCardsByDueDate(column.cards);
+    column.cards.splice(0, column.cards.length, ...sorted);
+  });
 
   updateStorage();
 };
